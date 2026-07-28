@@ -15,6 +15,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useAuth } from '../../context/AuthContext';
+import { getServerIP, setServerIP, isUsingCustomIP } from '../../api/serverConfig';
 
 type PasswordStrength = 'weak' | 'medium' | 'strong' | 'very_strong';
 
@@ -80,6 +81,9 @@ export default function ProfileScreen() {
     chatMessages: false,
     familySafetyAlerts: true,
   });
+
+  const [serverIP, setServerIPState] = useState(getServerIP());
+  const [isCustomIP, setIsCustomIP] = useState(isUsingCustomIP());
 
   const isSmallScreen = width < 380;
 
@@ -164,6 +168,17 @@ export default function ProfileScreen() {
       ],
     );
   }, [logout]);
+
+  const handleSaveServerIP = useCallback(() => {
+    const ip = serverIP.trim();
+    if (ip && !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) {
+      Alert.alert('Invalid IP', 'Please enter a valid IP address (e.g. 192.168.1.5)');
+      return;
+    }
+    setServerIP(ip);
+    setIsCustomIP(isUsingCustomIP());
+    Alert.alert('Saved', `Server IP set to: ${ip || 'auto-detect'}`);
+  }, [serverIP]);
 
   const strength = getPasswordStrength(newPassword);
 
@@ -481,6 +496,58 @@ export default function ProfileScreen() {
               />
             </View>
           ))}
+        </View>
+
+        {/* Server Settings */}
+        <View style={[styles.card, { marginHorizontal: isSmallScreen ? 12 : 16, marginTop: 12 }]}>
+          <View style={styles.sectionHeaderRow}>
+            <Ionicons name="server-outline" size={18} color="#0F766E" />
+            <Text style={[styles.sectionTitle, { fontSize: isSmallScreen ? 14 : 15, marginBottom: 0 }]}>
+              Server Settings
+            </Text>
+          </View>
+
+          <Text style={[styles.fieldLabel, { marginTop: 0 }]}>Server IP Address</Text>
+          <View style={styles.passwordContainer}>
+            <TextInput
+              style={styles.passwordInput}
+              value={serverIP}
+              onChangeText={setServerIPState}
+              placeholder="Auto-detect (leave empty)"
+              placeholderTextColor="#94A3B8"
+              keyboardType="numbers-and-punctuation"
+              autoCapitalize="none"
+            />
+            {isCustomIP && (
+              <TouchableOpacity
+                style={styles.eyeButton}
+                onPress={() => {
+                  setServerIP('');
+                  setServerIPState('');
+                  setIsCustomIP(false);
+                  Alert.alert('Reset', 'IP set to auto-detect');
+                }}
+                activeOpacity={0.6}
+              >
+                <Ionicons name="close-circle" size={20} color="#94A3B8" />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          <Text style={styles.passwordRequirements}>
+            {isCustomIP
+              ? 'Using custom IP. Leave empty to auto-detect from WiFi.'
+              : 'Auto-detecting IP from WiFi. Enter a custom IP to override.'}
+          </Text>
+
+          <TouchableOpacity
+            style={styles.savePasswordButton}
+            activeOpacity={0.7}
+            onPress={handleSaveServerIP}
+          >
+            <Ionicons name="save-outline" size={18} color="#FFFFFF" />
+            <Text style={styles.savePasswordText}>Save Server IP</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Account Actions */}

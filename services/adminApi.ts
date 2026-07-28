@@ -1,26 +1,17 @@
 import { AdminStats, FloodReport, Hazard, Alert, EvacuationCenter, UserCounts } from '../types/admin';
 import api from '../api/axiosConfig';
 
-const BASE = 'http://192.168.1.6/FloodAPI/api.php';
-
 async function post<T = any>(action: string, body: Record<string, any> = {}): Promise<T & { success: boolean; message?: string }> {
   try {
-    const r = await fetch(BASE, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, ...body }),
-    });
-    return await r.json();
+    const response = await api.post('', { action, ...body });
+    return response.data as T & { success: boolean; message?: string };
   } catch { return { success: false, message: 'Network error' } as any; }
 }
 
 async function get<T = any>(action: string, params?: Record<string, any>): Promise<T & { success: boolean; message?: string }> {
   try {
-    const url = new URL(BASE);
-    url.searchParams.set('action', action);
-    if (params) Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v)); });
-    const r = await fetch(url.toString());
-    return await r.json();
+    const response = await api.get('', { params: { action, ...params } });
+    return response.data as T & { success: boolean; message?: string };
   } catch { return { success: false, message: 'Network error' } as any; }
 }
 
